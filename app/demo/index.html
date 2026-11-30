@@ -4540,7 +4540,7 @@ function fmtAmt(id,g){const u=candidates(id,PS.store)[0];if(PL.EW[id]&&u&&u.u===
   const lb=g/PL.LB;return lb<1?Math.round(g/28.35*10)/10+' oz':Math.round(lb*10)/10+' lb';}
 let daySel=0;
 function renderPlan(fresh){
-  if(fresh||!cur){cur=plan();}
+  if(fresh||!cur){try{cur=plan();}catch(e){console.error('plan failed',e);cur=cur||null;}}
   const P=cur,box=$('#plan-out');if(!P){box.hidden=true;return;}box.hidden=false;
   const g=grocery(P.cells,P.mult);P.g=g;const MX=metrics(P.cells,g.F),GP=gaps(g,MX);
   const slots=['b','l','d','x'].filter(s=>s==='x'?!!(P.cells.x&&P.cells.x.length):PS.slots[s]);
@@ -4624,7 +4624,7 @@ function syncControls(){
   const dc=$('#pl-diets');if(!dc.children.length)Object.keys(PL.DIETS).forEach(k=>{const b=el('button','chip',k);b.type='button';b.dataset.d=k;b.addEventListener('click',()=>{PS.diets=PS.diets.includes(k)?PS.diets.filter(x=>x!==k):PS.diets.concat(k);changed();});dc.append(b);});
   $$('#pl-diets .chip').forEach(b=>b.setAttribute('aria-pressed',PS.diets.includes(b.dataset.d)));
   const ms=$('#ps-more-s');if(ms){const n=['b','l','d'].filter(k=>PS.slots[k]);ms.textContent='· '+(n.length===3?'3 meals a day':n.map(k=>PL.SLOTS[k]).join(' + '))+' · '+{low:'Fewer meals',bal:'Balanced variety',high:'More variety'}[PS.variety];}}
-function changed(){CANDC.clear();savePS();syncControls();renderPlan(true);}
+let _ewbPlanT=null;function changed(){CANDC.clear();savePS();syncControls();clearTimeout(_ewbPlanT);_ewbPlanT=setTimeout(function(){_ewbPlanT=null;try{renderPlan(true);}catch(e){console.error('plan recalc failed',e);}},120);}
 const setBudget=v=>{v=Math.max(15,Math.min(300,Math.round(+v||0)));PS.budget=v;changed();};
 $('#pl-budget').addEventListener('input',e=>{PS.budget=+e.target.value;$('#pl-budget-n').value=PS.budget;clearTimeout(window._plt);window._plt=setTimeout(()=>changed(),120);});
 $('#pl-budget-n').addEventListener('change',e=>setBudget(e.target.value));
@@ -5555,7 +5555,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-snap-plan]')){e
 const STEPS=[['Build a basket','Search real King Soopers, Safeway and Whole Foods prices. Set any diet or allergies first.'],
  ['Check out','See health grades, nutrition and which store is cheaper for your basket.'],
  ['Plan your week','Get a week of meals, the cost per meal and a list you can print.']];
-let tour;
+let tour;try{window.__ewbTour=function(f){return openTour(f);};}catch(e){}
 function openTour(focus){if(!tour){tour=mk('div','tour');tour.setAttribute('role','dialog');tour.setAttribute('aria-labelledby','tour-h');
   const x=mk('button','tour-x');x.type='button';x.setAttribute('aria-label','Close');x.innerHTML='&times;';
   const h=mk('h2','','How it works');h.id='tour-h';const ol=mk('ol');STEPS.forEach(([a,b])=>{const li=mk('li');li.append(mk('b','',a),mk('span','',b));ol.append(li);});
@@ -5702,4 +5702,68 @@ html.ewb-home-fade #view-home{animation:ewb-fade .32s ease both}
 .aph-h,h1.ttl,h2.ttl,.pl-h,.site .bsk .rsec h2.ttl,.site .ccp h1,.sumc b,.ctot b{color:#353d33!important}
 
 #pl-kcal-custom-wrap{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}#pl-kcal-custom-wrap[hidden]{display:none}.ps-kcal-num{font:inherit;font-size:15px;width:120px;padding:9px 12px;border:1px solid #bdbcb7;border-radius:10px;background:var(--s-card);color:var(--s-ink)}.ps-kcal-unit{color:var(--s-ink2);font-size:14px}
+
+/* ---- tester feedback polish (2026-11-30) ---- */
+#ewb-help-fab{position:fixed;right:16px;bottom:16px;z-index:60;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;background:#57914d;color:#fff;font-size:22px;font-weight:700;line-height:1;box-shadow:0 10px 24px -10px rgba(0,0,0,.45);display:grid;place-items:center;padding:0}
+#ewb-help-fab:hover{background:#4a7f42}
+#ewb-help-fab:focus-visible{outline:3px solid rgba(87,145,77,.55);outline-offset:2px}
+@media print{#ewb-help-fab{display:none!important}}
+/* photos fade in instead of popping, so rapid re-scans don't look glitchy */
+.card .thumb .bimg,.cline .cth .bimg{animation:ewbImgIn .28s ease both}
+@keyframes ewbImgIn{from{opacity:0}to{opacity:1}}
+/* nutrition treemap: keep labels horizontal and readable, never rotated */
+.bsk .tile.vert{writing-mode:horizontal-tb!important}
+.bsk .tile.vert b,.bsk .tile.vert span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* basket budget box: draw the eye to it (it was easy to miss) */
+.cap:has(.cap-on){background:#eef5ec;border:1px solid #cfe3c8;box-shadow:0 1px 0 rgba(87,145,77,.08)}
+.cap:has(.cap-on) .cap-l{font-weight:600;color:#353d33}
 </style>
+
+<script>
+/* tester feedback: view persistence + Back/Forward + help button */
+(function(){
+ var VH={shop:'#basket',plan:'#plan-a-week',results:'#results'};
+ var HV={'#basket':'shop','#plan-a-week':'plan','#results':'results'};
+ var TOOL={shop:1,plan:1,results:1};
+ /* Capture the intended view NOW, at parse time, before the app's own boot runs
+    and fires its initial view (which would otherwise clobber the stored value). */
+ var INTENT=null;
+ try{var h0=location.hash;INTENT=HV[h0]||(h0?null:sessionStorage.getItem('ewb-view'));}catch(e){}
+ if(!(INTENT&&TOOL[INTENT]))INTENT=null;
+ var applying=false;
+ function store(v){try{sessionStorage.setItem('ewb-view',v);}catch(e){}}
+ function boot(){
+  var E=window.EWB; if(!E){return setTimeout(boot,200);}
+  if(!document.getElementById('ewb-help-fab')){
+   var hb=document.createElement('button');hb.id='ewb-help-fab';hb.type='button';
+   hb.setAttribute('aria-label','How it works');hb.textContent='?';
+   hb.addEventListener('click',function(){try{if(window.__ewbTour)window.__ewbTour(true);}catch(e){}});
+   document.body.appendChild(hb);
+  }
+  window.addEventListener('ewb:view',function(e){
+   var v=e.detail; store(v);
+   if(applying)return;
+   if(TOOL[v]){try{if(!(history.state&&history.state.ewbView===v))history.pushState({ewbView:v},'',VH[v]);}catch(_){}}
+  });
+  window.addEventListener('popstate',function(e){
+   var v=(e.state&&e.state.ewbView)||HV[location.hash]||null;
+   applying=true;
+   try{if(v&&TOOL[v])E.show(v);else E.show('home');}catch(_){}
+   setTimeout(function(){applying=false;},0);
+  });
+  function restore(){
+   var v=INTENT;
+   if(v&&TOOL[v]&&E.view!==v){
+    applying=true; try{E.show(v);}catch(_){}
+    try{history.replaceState({ewbView:v},'',VH[v]);}catch(_){}
+    applying=false;
+   }
+  }
+  /* run restore after the app's own boot has settled, so it has the final say */
+  function deferRestore(){requestAnimationFrame(function(){requestAnimationFrame(restore);});}
+  if(document.readyState==='complete')deferRestore();
+  else window.addEventListener('load',deferRestore);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
