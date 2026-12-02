@@ -4480,9 +4480,9 @@ const M=[
  ['d','d_bowl','Black bean & sweet potato bowl',{blackbeans:.5,sweetpotato:1,rice:1,spinach:1}],
  ['d','d_bacon','Bacon, egg & potato hash',{bacon:1,egg:1,potato:1,onion:.25}],
 ].map(([slot,id,name,ing])=>({slot,id,name,ing}));
-const TAG={chicken:'meat',beef:'meat',bacon:'meat pork',tuna:'fish',salmon:'fish',milk:'dairy',yogurt:'dairy',cheese:'dairy',butter:'dairy',egg:'egg',pasta:'gluten',oats:'gluten',pb:'nut',almonds:'nut'};
+const TAG={chicken:'meat',beef:'meat',bacon:'meat pork',gturkey:'meat',porkchop:'meat pork',tuna:'fish',salmon:'fish',tilapia:'fish',shrimp:'shellfish',milk:'milk',butter:'milk',cheese:'milk',yogurt:'milk',cheddar:'milk',mozzarella:'milk',cottage:'milk',sourcream:'milk',icecream:'milk',pizza:'milk wheat gluten',egg:'egg',almonds:'treenut',pb:'peanut',pasta:'wheat gluten',wheatbread:'wheat gluten',tortilla:'wheat gluten',oats:'gluten',tofu:'soy',honey:'honey'};
 M.forEach(m=>{m.tags=new Set(Object.keys(m.ing).flatMap(k=>(TAG[k]||'').split(' ').filter(Boolean)));});
-const DIETS={Vegetarian:['meat','fish'],Vegan:['meat','fish','dairy','egg'],Pescatarian:['meat'],'Dairy-free':['dairy'],'Egg-free':['egg'],'Gluten-free':['gluten'],'Nut-free':['nut'],'No pork':['pork']};
+const DIETS={Vegetarian:['meat','fish','shellfish'],Vegan:['meat','fish','shellfish','milk','egg','honey'],Pescatarian:['meat'],'Gluten-free':['gluten','wheat'],'No pork':['pork'],'Milk-free':['milk'],'Dairy-free':['milk'],'Egg-free':['egg'],'Fish-free':['fish'],'Shellfish-free':['shellfish'],'Tree-nut-free':['treenut'],'Peanut-free':['peanut'],'Nut-free':['treenut','peanut'],'Wheat-free':['wheat'],'Soy-free':['soy'],'Sesame-free':['sesame']};
 const SLOTS={b:'Breakfast',l:'Lunch',d:'Dinner'};
 return {SG,EW,AISLE,aisleOf,M,DIETS,SLOTS,LB,GAL};
 })();
@@ -5240,7 +5240,7 @@ const ALL=Object.keys(LAB);
 // what each of the site's foods is
 const FT={chicken:'meat',beef:'meat',bacon:'meat pork',gturkey:'meat',porkchop:'meat pork',tuna:'fish',salmon:'fish',tilapia:'fish',shrimp:'shellfish',
  milk:'milk',butter:'milk',cheese:'milk',yogurt:'milk',cheddar:'milk',mozzarella:'milk',cottage:'milk',sourcream:'milk',icecream:'milk',
- pizza:'milk wheat gluten',egg:'egg',almonds:'treenut',pb:'peanut',pasta:'wheat gluten',wheatbread:'wheat gluten',tortilla:'wheat gluten',oats:'gluten',tofu:'soy',honey:'honey'};
+ pizza:'milk wheat gluten',egg:'egg',almonds:'treenut',pb:'peanut',pasta:'wheat gluten',wheatbread:'wheat gluten',tortilla:'wheat gluten',oats:'gluten',tofu:'soy',honey:'honey',cer_hnc:'gluten treenut',cer_cheerios:'gluten',cer_miniwheat:'wheat gluten',cer_frostedflakes:'gluten',cer_frootloops:'wheat gluten',cer_hboats:'wheat gluten',cer_ctc:'wheat gluten',cer_lucky:'wheat gluten',cer_raisinbran:'wheat gluten',cer_specialk:'wheat gluten',cer_kashi:'wheat gluten',cer_grapenuts:'wheat gluten',cer_wheaties:'wheat gluten'};
 const ftags=fi=>fi>=0&&FT[FOODS[fi].id]?FT[FOODS[fi].id].split(' '):[];
 // words in a product's name that point to an ingredient
 const W=(s)=>new RegExp('\\b('+s+')\\b','i');
